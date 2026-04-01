@@ -1,0 +1,203 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ActivityLevel {
+  SEDENTARY
+  LIGHTLY_ACTIVE
+  MODERATELY_ACTIVE
+  VERY_ACTIVE
+}
+
+enum MealType {
+  BREAKFAST
+  LUNCH
+  DINNER
+  SNACK
+}
+
+enum FluidType {
+  WATER
+  TEA
+  COFFEE
+  JUICE
+  OTHER
+}
+
+enum ExerciseType {
+  STRENGTH
+  CARDIO
+  HIIT
+  YOGA
+  WALKING
+  SPORT
+  OTHER
+}
+
+enum Pillar {
+  SLEEP
+  NUTRITION
+  HYDRATION
+  EXERCISE
+}
+
+enum GoalFrequency {
+  DAILY
+  WEEKLY
+}
+
+enum RecommendationStatus {
+  PENDING
+  ACTED
+  DISMISSED
+  SNOOZED
+}
+
+model User {
+  id            String   @id @default(uuid())
+  email         String   @unique
+  passwordHash  String
+  name          String
+  age           Int?
+  sex           String?
+  weightKg      Float?
+  heightCm      Float?
+  activityLevel ActivityLevel @default(MODERATELY_ACTIVE)
+  primaryGoal   String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  sleepLogs       SleepLog[]
+  nutritionLogs   NutritionLog[]
+  hydrationLogs   HydrationLog[]
+  exerciseLogs    ExerciseLog[]
+  goals           Goal[]
+  recommendations Recommendation[]
+  habitStreaks    HabitStreak[]
+}
+
+model SleepLog {
+  id                 String   @id @default(uuid())
+  userId             String
+  date               DateTime
+  bedtime            DateTime
+  wakeTime           DateTime
+  durationMinutes    Int
+  qualityScore       Int
+  interruptions      Int      @default(0)
+  morningEnergyScore Int
+  preScreenUse       Boolean  @default(false)
+  caffeineAfter2pm   Boolean  @default(false)
+  alcoholConsumed    Boolean  @default(false)
+  notes              String?
+  createdAt          DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, date])
+}
+
+model NutritionLog {
+  id          String   @id @default(uuid())
+  userId      String
+  date        DateTime
+  mealType    MealType
+  foodName    String
+  calories    Float
+  proteinG    Float    @default(0)
+  carbsG      Float    @default(0)
+  fatG        Float    @default(0)
+  fiberG      Float    @default(0)
+  portionSize Float?
+  portionUnit String?
+  timestamp   DateTime @default(now())
+  createdAt   DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, date])
+}
+
+model HydrationLog {
+  id        String    @id @default(uuid())
+  userId    String
+  date      DateTime
+  amountMl  Float
+  fluidType FluidType @default(WATER)
+  timestamp DateTime  @default(now())
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, date])
+}
+
+model ExerciseLog {
+  id              String       @id @default(uuid())
+  userId          String
+  date            DateTime
+  activityType    ExerciseType
+  durationMinutes Int
+  rpe             Int?
+  caloriesBurned  Float?
+  distanceKm      Float?
+  notes           String?
+  setsData        Json?
+  createdAt       DateTime     @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, date])
+}
+
+model Goal {
+  id          String        @id @default(uuid())
+  userId      String
+  pillar      Pillar
+  metricKey   String
+  targetValue Float
+  frequency   GoalFrequency
+  deadline    DateTime?
+  isActive    Boolean       @default(true)
+  createdAt   DateTime      @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Recommendation {
+  id            String               @id @default(uuid())
+  userId        String
+  pillar        Pillar
+  message       String
+  rationale     String
+  triggerMetric String
+  triggerValue  Float
+  status        RecommendationStatus @default(PENDING)
+  date          DateTime
+  createdAt     DateTime             @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, date])
+}
+
+model HabitStreak {
+  id            String    @id @default(uuid())
+  userId        String
+  pillar        Pillar
+  currentStreak Int       @default(0)
+  longestStreak Int       @default(0)
+  lastLogDate   DateTime?
+  updatedAt     DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, pillar])
+}
